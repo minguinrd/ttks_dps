@@ -1,7 +1,9 @@
+import json
 from pathlib import Path
 from uuid import uuid4
 
 from flask import (
+    Response,
     abort,
     current_app,
     flash,
@@ -179,6 +181,44 @@ def branding_logo():
     response.headers["Content-Security-Policy"] = (
         "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     )
+    return response
+
+
+@main_bp.route("/manifest.webmanifest")
+def manifest():
+    """Serve the installable web app manifest; public, branding-aware."""
+    branding = get_branding()
+    data = {
+        "name": branding["site_name"],
+        "short_name": branding["site_name"],
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "background_color": "#ffffff",
+        "theme_color": branding["accent_color"],
+        "icons": [
+            {
+                "src": url_for("static", filename="icons/icon-192.png"),
+                "sizes": "192x192",
+                "type": "image/png",
+                "purpose": "any",
+            },
+            {
+                "src": url_for("static", filename="icons/icon-512.png"),
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any",
+            },
+            {
+                "src": url_for("static", filename="icons/icon-maskable-512.png"),
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "maskable",
+            },
+        ],
+    }
+    response = Response(json.dumps(data, ensure_ascii=False), mimetype="application/manifest+json")
+    response.headers["Cache-Control"] = "public, max-age=300"
     return response
 
 

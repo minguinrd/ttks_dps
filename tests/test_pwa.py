@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from struct import unpack
 
+from app.branding import set_setting
+
 ROOT = Path(__file__).resolve().parent.parent
 ICONS_DIR = ROOT / "app" / "static" / "icons"
 
@@ -23,3 +25,55 @@ def test_icon_files_have_required_dimensions():
         assert data[:8] == b"\x89PNG\r\n\x1a\n", f"{name} is not a PNG"
         width, height = unpack(">II", data[16:24])
         assert (width, height) == (size, size), f"{name} is {width}x{height}"
+
+
+def test_manifest_defaults_and_headers(client, app, db_schema):
+    """Public route: the browser fetches the manifest with no session."""
+    resp = client.get("/manifest.webmanifest")
+    assert resp.status_code == 200
+    assert resp.mimetype == "application/manifest+json"
+    assert resp.headers["Cache-Control"] == "public, max-age=300"
+    data = json.loads(resp.get_data(as_text=True))
+    assert data["name"] == "Tech Support"
+    assert data["short_name"] == "Tech Support"
+    assert data["start_url"] == "/"
+    assert data["scope"] == "/"
+    assert data["display"] == "standalone"
+    assert data["background_color"] == "#ffffff"
+    assert data["theme_color"] == "#0d6efd"
+    assert "prefer_related_applications" not in data
+
+
+def test_manifest_follows_branding(client, app, db_schema):
+    with app.app_context():
+        set_setting("site_name", "Acme IT")
+        set_setting("accent_color", "#123456")
+    data = json.loads(
+        client.get("/manifest.webmanifest").get_data(as_text=True)
+    )
+    assert data["name"] == "Acme IT"
+    assert data["short_name"] == "Acme IT"
+    assert data["theme_color"] == "#123456"
+
+
+def test_manifest_hostile_site_name_still_valid_json(client, app, db_schema):
+    raw = 'Acme "IT" <b>x</b>'
+    with app.app_context():
+        set_setting("site_name", raw)
+    data = json.loads(client.get("/manifest.webmanifest").get_data(as_text=True))
+    assert data["name"] == raw
+
+
+def test_manifest_icons_resolve(client, app, db_schema):
+    data = json.loads(
+        client.get("/manifest.webmanifest").get_data(as_text=True)
+    )
+    assert data["icons"], "manifest advertises no icons"
+    for icon in data["icons"]:
+        resp = client.get(icon["src"])
+        assert resp.status_code == 200, icon["src"]
+        assert resp.mimetype == "image/png"
+        assert icon["type"] == "image/png"
+    sizes = {icon["sizes"] for icon in data["icons"]}
+    assert {"192x192", "512x512"} <= sizes
+    assert any(icon.get("purpose") == "maskable" for icon in data["icons"])
