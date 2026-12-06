@@ -48,9 +48,7 @@ def test_manifest_follows_branding(client, app, db_schema):
     with app.app_context():
         set_setting("site_name", "Acme IT")
         set_setting("accent_color", "#123456")
-    data = json.loads(
-        client.get("/manifest.webmanifest").get_data(as_text=True)
-    )
+    data = json.loads(client.get("/manifest.webmanifest").get_data(as_text=True))
     assert data["name"] == "Acme IT"
     assert data["short_name"] == "Acme IT"
     assert data["theme_color"] == "#123456"
@@ -65,9 +63,7 @@ def test_manifest_hostile_site_name_still_valid_json(client, app, db_schema):
 
 
 def test_manifest_icons_resolve(client, app, db_schema):
-    data = json.loads(
-        client.get("/manifest.webmanifest").get_data(as_text=True)
-    )
+    data = json.loads(client.get("/manifest.webmanifest").get_data(as_text=True))
     assert data["icons"], "manifest advertises no icons"
     for icon in data["icons"]:
         resp = client.get(icon["src"])
@@ -77,3 +73,16 @@ def test_manifest_icons_resolve(client, app, db_schema):
     sizes = {icon["sizes"] for icon in data["icons"]}
     assert {"192x192", "512x512"} <= sizes
     assert any(icon.get("purpose") == "maskable" for icon in data["icons"])
+
+
+def test_pwa_head_tags_rendered(client, app, db_schema):
+    html = client.get("/auth/login").get_data(as_text=True)
+    assert '<link rel="manifest" href="/manifest.webmanifest" />' in html
+    assert (
+        '<link\n      rel="apple-touch-icon"\n      sizes="180x180"\n'
+        '      href="/static/icons/apple-touch-icon-180.png"\n    />' in html
+    )
+    assert '<meta name="apple-mobile-web-app-capable" content="yes" />' in html
+    icon = client.get("/static/icons/apple-touch-icon-180.png")
+    assert icon.status_code == 200
+    assert icon.mimetype == "image/png"
