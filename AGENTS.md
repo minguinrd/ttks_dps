@@ -34,8 +34,10 @@ models in `app/models/` (user, ticket, notification), Alembic migrations in
   login button and `/auth/google` routes), and `SESSION_COOKIE_SECURE` /
   `TRUSTED_PROXIES` for HTTPS behind a proxy. `create_app` raises without
   `SECRET_KEY` (tests pass one explicitly). `flask seed-admin` errors without the
-  `ADMIN_*` pair; `flask` CLI does not load `.env` unless python-dotenv is
-  installed (export the vars or use `--app`).
+  `ADMIN_*` pair; the `flask` CLI auto-loads `.env` (python-dotenv is pinned in
+  `requirements-dev.txt`). Quirk: `flask <options> --help` (e.g.
+  `flask --app wsgi --help`) lists commands before `.env` loads and prints a
+  traceback — use bare `flask --help` instead.
 - `requirements*.txt` pin exact versions; bump deliberately and rerun the suite.
 - Frontend assets come from CDNs (Bootstrap 5 + SweetAlert2 + Phosphor in
   `app/templates/base.html`) — no local asset pipeline. Each is pinned to an

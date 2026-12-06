@@ -1,3 +1,6 @@
 -r requirements.txt
 pytest==9.2.0
 ruff==0.17.6
+# Lets the flask CLI load .env automatically (local dev only; Docker gets its
+# env from compose).
+python-dotenv==1.2.4
