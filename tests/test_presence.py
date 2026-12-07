@@ -100,3 +100,16 @@ def test_navbar_hides_presence_for_anonymous(app, db_schema, client):
     html = client.get("/auth/login").get_data(as_text=True)
     assert 'id="presence-count"' not in html
     assert "presence-list" not in html
+
+
+def test_presence_reachable_during_forced_password_change(
+    app, db_schema, client, login, user_factory
+):
+    # The password-change page server-renders the same list in its navbar, so
+    # gating the JSON endpoint hides nothing — it only freezes the live refresh.
+    user = user_factory(must_change_password=True)
+    login(client, user)
+    resp = client.get("/presence")
+    assert resp.status_code == 200
+    names = [u["name"] for u in resp.get_json()["users"]]
+    assert (user.full_name or user.username) in names  # heartbeat stamped them

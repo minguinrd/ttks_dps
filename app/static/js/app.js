@@ -237,3 +237,47 @@ document.addEventListener("DOMContentLoaded", function () {
     new bootstrap.Toast(el).show();
   });
 });
+
+// Presence: one 60s interval doubles as the last_seen heartbeat (the server
+// throttles writes) and refreshes the navbar count + names in place. Any
+// failure is swallowed; the next tick retries.
+function refreshPresence() {
+  var count = document.getElementById("presence-count");
+  var list = document.getElementById("presence-list");
+  if (!count || !list) return;
+  fetch("/presence", { headers: { Accept: "application/json" } })
+    .then(function (response) {
+      return response.ok ? response.json() : null;
+    })
+    .then(function (data) {
+      if (!data) return;
+      count.textContent = String(data.users.length);
+      list.textContent = "";
+      data.users.forEach(function (user) {
+        var item = document.createElement("li");
+        item.className = "dropdown-item d-flex align-items-center gap-2";
+        var icon = document.createElement(user.avatar_src ? "img" : "span");
+        icon.className = "avatar avatar-sm";
+        if (user.avatar_src) {
+          icon.src = user.avatar_src;
+          icon.alt = "";
+        } else {
+          icon.setAttribute("aria-hidden", "true");
+          icon.textContent = user.name.charAt(0).toUpperCase();
+        }
+        var name = document.createElement("span");
+        name.className = "text-truncate";
+        name.textContent = user.name;
+        item.appendChild(icon);
+        item.appendChild(name);
+        list.appendChild(item);
+      });
+    })
+    .catch(function () {});
+}
+
+// Only on authenticated pages (the presence markup lives in the auth-gated
+// navbar); keeps idle tabs counted and the number current without reloads.
+if (document.getElementById("presence-count")) {
+  setInterval(refreshPresence, 60000);
+}
