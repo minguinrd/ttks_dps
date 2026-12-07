@@ -51,3 +51,36 @@ def test_heartbeat_runs_before_password_change_gate(app, db_schema, client, logi
     assert resp.location.endswith("/profile/password")
     with app.app_context():
         assert db.session.get(User, user.id).last_seen is not None
+
+
+def test_presence_excludes_stale_and_null_users(app, db_schema, client, login, user_factory):
+    now = datetime.now(UTC)
+    user_factory(full_name="Ana Zeta", last_seen=now)
+    user_factory(full_name="Beto Yksi", last_seen=now - timedelta(minutes=10))
+    user_factory(full_name="Caro Nula")  # last_seen NULL: migrated user
+    viewer = user_factory(full_name="Vera Unoa")
+    login(client, viewer)
+    data = client.get("/presence").get_json()
+    names = [u["name"] for u in data["users"]]
+    assert names == ["Ana Zeta", "Vera Unoa"]  # fresh only, name-ordered
+    assert all(set(u) == {"name", "avatar_src"} for u in data["users"])
+
+
+def test_presence_requires_login(app, db_schema, client):
+    resp = client.get("/presence")
+    assert resp.status_code == 302
+    assert "/auth/login" in resp.location
+
+
+def test_presence_avatar_src(app, db_schema, client, login, user_factory):
+    with_avatar = user_factory(
+        full_name="Con Foto",
+        avatar_path="x.png",
+        last_seen=datetime.now(UTC),
+    )
+    viewer = user_factory()
+    login(client, viewer)
+    data = client.get("/presence").get_json()
+    by_name = {u["name"]: u for u in data["users"]}
+    assert by_name["Con Foto"]["avatar_src"] == f"/avatars/{with_avatar.id}"
+    assert by_name[viewer.full_name or viewer.username]["avatar_src"] is None

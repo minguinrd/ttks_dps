@@ -7,6 +7,7 @@ from flask import (
     abort,
     current_app,
     flash,
+    jsonify,
     redirect,
     render_template,
     send_file,
@@ -28,6 +29,7 @@ from app.main.forms import (
     ProfileForm,
 )
 from app.models import Notification, Role, User
+from app.presence import online_users
 
 LOGO_MIME_TYPES = {
     ".png": "image/png",
@@ -220,6 +222,22 @@ def manifest():
     response = Response(json.dumps(data, ensure_ascii=False), mimetype="application/manifest+json")
     response.headers["Cache-Control"] = "public, max-age=300"
     return response
+
+
+@main_bp.route("/presence")
+@login_required
+def presence():
+    """Who is online right now; polled by the navbar heartbeat."""
+    users = [
+        {
+            "name": user.full_name or user.username,
+            "avatar_src": (
+                url_for("main.serve_avatar", user_id=user.id) if user.avatar_path else None
+            ),
+        }
+        for user in online_users()
+    ]
+    return jsonify({"users": users})
 
 
 def _render_profile(avatar_form, language_form=None):
