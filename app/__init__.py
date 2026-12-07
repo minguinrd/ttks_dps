@@ -29,7 +29,15 @@ from app.tickets import tickets_bp
 # Endpoints a user with a pending forced password change may still reach.
 # ``main.presence``: the password page's navbar server-renders the same list,
 # so gating the JSON would only freeze the live refresh, not hide anything.
-PASSWORD_CHANGE_EXEMPT = {"static", "auth.logout", "main.profile_password", "main.presence"}
+# ``main.manifest``: Chrome fetches the manifest WITH the session cookie —
+# redirecting it to HTML breaks PWA install promotion mid-session.
+PASSWORD_CHANGE_EXEMPT = {
+    "static",
+    "auth.logout",
+    "main.profile_password",
+    "main.presence",
+    "main.manifest",
+}
 FORCED_PASSWORD_CHANGE_MESSAGE = _("You must change your password before continuing.")
 
 # Baseline security headers for every response (a route may set its own first).

@@ -191,6 +191,9 @@ def manifest():
     """Serve the installable web app manifest; public, branding-aware."""
     branding = get_branding()
     data = {
+        # Stable install identity: without ``id`` Chrome derives one from
+        # start_url, which re-keys the installed app if the URL ever changes.
+        "id": "/",
         "name": branding["site_name"],
         "short_name": branding["site_name"],
         "start_url": "/",

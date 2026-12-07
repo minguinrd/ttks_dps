@@ -25,6 +25,9 @@ def test_icon_files_have_required_dimensions():
         assert data[:8] == b"\x89PNG\r\n\x1a\n", f"{name} is not a PNG"
         width, height = unpack(">II", data[16:24])
         assert (width, height) == (size, size), f"{name} is {width}x{height}"
+        # Q16 ImageMagick defaults to 16-bit PNGs; every toolchain downstream
+        # (launchers, Google's WebAPK mint) expects standard 8-bit PNG.
+        assert data[24] == 8, f"{name} is {data[24]}-bit, must be 8-bit"
 
 
 def test_manifest_defaults_and_headers(client, app, db_schema):
@@ -34,6 +37,7 @@ def test_manifest_defaults_and_headers(client, app, db_schema):
     assert resp.mimetype == "application/manifest+json"
     assert resp.headers["Cache-Control"] == "public, max-age=300"
     data = json.loads(resp.get_data(as_text=True))
+    assert data["id"] == "/"
     assert data["name"] == "Tech Support"
     assert data["short_name"] == "Tech Support"
     assert data["start_url"] == "/"
@@ -86,3 +90,15 @@ def test_pwa_head_tags_rendered(client, app, db_schema):
     icon = client.get("/static/icons/apple-touch-icon-180.png")
     assert icon.status_code == 200
     assert icon.mimetype == "image/png"
+
+
+def test_manifest_reachable_during_forced_password_change(
+    client, app, db_schema, user_factory, login
+):
+    """Chrome fetches the manifest WITH cookies; the forced-password gate must
+    not redirect it to HTML — that breaks install promotion mid-session."""
+    user = user_factory(must_change_password=True)
+    login(client, user)
+    resp = client.get("/manifest.webmanifest")
+    assert resp.status_code == 200
+    assert resp.mimetype == "application/manifest+json"
