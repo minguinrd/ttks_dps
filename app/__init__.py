@@ -1,6 +1,8 @@
 import os
+import time
+from datetime import UTC, datetime
 
-from flask import Flask, flash, g, redirect, request, url_for
+from flask import Flask, flash, g, redirect, request, session, url_for
 from flask_login import current_user
 from werkzeug.exceptions import Forbidden, RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -118,6 +120,22 @@ def create_app(config: dict | None = None) -> Flask:
             g.locale = current_user.language
         else:
             g.locale = "es"
+
+    @app.before_request
+    def record_last_seen():
+        # Presence heartbeat: any authenticated request counts as activity,
+        # written at most once per 55s (signed session key, no DB read on the
+        # common path). Registered after login_manager.init_app (current_user
+        # is resolved) and before the forced-password gate so blocked users
+        # still count as online. Static files never count.
+        if request.endpoint == "static" or not current_user.is_authenticated:
+            return
+        now = time.time()
+        last = session.get("_last_ping")
+        if last is None or now - last >= 55:
+            current_user.last_seen = datetime.now(UTC)
+            db.session.commit()
+            session["_last_ping"] = now
 
     # CSRF must be initialised AFTER the locale hook: Flask runs before_request
     # hooks in registration order, and CSRF rejects oversized bodies (413) while

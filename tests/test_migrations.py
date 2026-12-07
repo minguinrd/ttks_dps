@@ -77,7 +77,7 @@ def test_upgrade_with_child_rows(tmp_path):
     assert alice_row[0] == "es"
     assert conn.execute("SELECT count(*) FROM tickets").fetchone()[0] == 1
     version = conn.execute("SELECT version_num FROM alembic_version").fetchone()[0]
-    assert version == "3c1f0a9d7e21"
+    assert version == "6d817876a8d5"
     seeded = [row[0] for row in conn.execute("SELECT name FROM categories ORDER BY id")]
     assert seeded == ["Hardware", "Software", "Network", "Access", "Other"]
     ticket_row = conn.execute("SELECT category_id FROM tickets").fetchone()
@@ -221,7 +221,9 @@ def test_comment_is_system_backfill_and_downgrade(tmp_path):
     }
     conn.close()
 
-    result = app.test_cli_runner().invoke(args=["db", "downgrade"])
+    # Explicit target: the default "-1" step would revert only whatever the
+    # current head happens to be, not necessarily the is_system migration.
+    result = app.test_cli_runner().invoke(args=["db", "downgrade", "b95399332e12"])
     assert result.exit_code == 0, result.output
     conn = sqlite3.connect(_db_path(app))
     cols = [row[1] for row in conn.execute("PRAGMA table_info(comments)")]

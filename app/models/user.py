@@ -45,6 +45,9 @@ class User(UserMixin, db.Model):
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
     )
+    # Presence heartbeat: NULL means "not seen since the migration" and is
+    # excluded by every online query (UTC writes, same as created_at).
+    last_seen = db.Column(db.DateTime, nullable=True)
 
     department = db.relationship("Department", back_populates="users")
 
