@@ -185,6 +185,32 @@
             {% endif %}
           </ul>
           <ul class="navbar-nav align-items-lg-center gap-lg-1">
+            <li class="nav-item dropdown">
+              {% from "macros/badges.html" import avatar %}
+              {% set presence = online_users() %}
+              <button
+                type="button"
+                class="nav-link dropdown-toggle"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+                title="{{ _("Online users") }}"
+                aria-label="{{ _("Online users") }}: {{ presence | length }}"
+              >
+                <span class="nav-icon">
+                  <span class="presence-dot" aria-hidden="true"></span>
+                  <span id="presence-count">{{ presence | length }}</span>
+                </span>
+                <span class="d-lg-none ms-2">{{ _("Online") }}</span>
+              </button>
+              <ul class="dropdown-menu" id="presence-list">
+                {% for u in presence %}
+                <li class="dropdown-item d-flex align-items-center gap-2">
+                  {{ avatar(u, "avatar-sm") }}
+                  <span class="text-truncate">{{ u.full_name or u.username }}</span>
+                </li>
+                {% endfor %}
+              </ul>
+            </li>
             <li class="nav-item">
               {# Hidden without JS: switching needs the script in app.js. #}
               <button

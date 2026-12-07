@@ -84,3 +84,19 @@ def test_presence_avatar_src(app, db_schema, client, login, user_factory):
     by_name = {u["name"]: u for u in data["users"]}
     assert by_name["Con Foto"]["avatar_src"] == f"/avatars/{with_avatar.id}"
     assert by_name[viewer.full_name or viewer.username]["avatar_src"] is None
+
+
+def test_navbar_shows_presence_for_authenticated_user(app, db_schema, client, login, user_factory):
+    user = user_factory(full_name="Nia Online")
+    login(client, user)
+    # "/" redirects authenticated users to /tickets/mine — follow it to the navbar.
+    html = client.get("/", follow_redirects=True).get_data(as_text=True)
+    assert 'id="presence-count"' in html
+    section = html.split('id="presence-list"')[1].split("</ul>")[0]
+    assert "Nia Online" in section
+
+
+def test_navbar_hides_presence_for_anonymous(app, db_schema, client):
+    html = client.get("/auth/login").get_data(as_text=True)
+    assert 'id="presence-count"' not in html
+    assert "presence-list" not in html

@@ -22,6 +22,7 @@ from app.i18n import SUPPORTED, _, translate
 from app.main import main_bp
 from app.main.routes import avatar_upload_error_response, branding_upload_error_response
 from app.notifications import unread_count
+from app.presence import online_users
 from app.reports import reports_bp
 from app.tickets import tickets_bp
 
@@ -95,6 +96,11 @@ def create_app(config: dict | None = None) -> Flask:
     def inject_notification_helpers():
         # Lets templates call ``unread_count(current_user)`` for the navbar badge.
         return {"unread_count": unread_count}
+
+    @app.context_processor
+    def inject_presence():
+        # Navbar presence item: same helper the /presence endpoint serves.
+        return {"online_users": online_users}
 
     @app.context_processor
     def inject_google_enabled():
