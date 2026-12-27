@@ -1,12 +1,12 @@
 from urllib.parse import urlsplit
 
-from flask import current_app, flash, redirect, render_template, request, url_for
-from flask_login import login_required, login_user, logout_user
+from flask import current_app, flash, redirect, render_template, request, session, url_for
+from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.auth import auth_bp
 from app.auth.forms import LoginForm, RegisterForm
-from app.auth.google_login import find_or_create_google_user
+from app.auth.google_login import find_or_create_google_user, link_google_account
 from app.extensions import db, oauth
 from app.i18n import _
 from app.models import Role, User
@@ -48,10 +48,10 @@ def _google_configured() -> bool:
     )
 
 
-def _google_failure():
+def _google_failure(endpoint: str = "auth.login"):
     db.session.rollback()
     flash(_(GOOGLE_FAILURE_MESSAGE), "danger")
-    return redirect(url_for("auth.login"))
+    return redirect(url_for(endpoint))
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])
@@ -110,8 +110,22 @@ def login():
 
 @auth_bp.route("/google")
 def google():
+    # A plain sign-in must not complete a link someone started and abandoned.
+    session.pop("google_link_user", None)
+    return _redirect_to_google()
+
+
+@auth_bp.route("/google/link", methods=["POST"])
+@login_required
+def google_link():
+    """Start linking a Google account to the signed-in user (profile page)."""
+    session["google_link_user"] = current_user.id
+    return _redirect_to_google(failure_endpoint="main.profile")
+
+
+def _redirect_to_google(failure_endpoint: str = "auth.login"):
     if not _google_configured():
-        return _google_failure()
+        return _google_failure(failure_endpoint)
     google_client = oauth.create_client("google")
     try:
         # Same third-party boundary as the callback: OIDC discovery or redirect
@@ -119,13 +133,16 @@ def google():
         return google_client.authorize_redirect(url_for("auth.google_callback", _external=True))
     except Exception:
         current_app.logger.exception("Google sign-in redirect failed")
-        return _google_failure()
+        return _google_failure(failure_endpoint)
 
 
 @auth_bp.route("/google/callback")
 def google_callback():
+    link_user_id = session.pop("google_link_user", None)
+    linking = current_user.is_authenticated and current_user.id == link_user_id
+    failure_endpoint = "main.profile" if linking else "auth.login"
     if not _google_configured():
-        return _google_failure()
+        return _google_failure(failure_endpoint)
     google_client = oauth.create_client("google")
     try:
         # Plan-mandated third-party/error boundary: the token exchange, the
@@ -134,13 +151,17 @@ def google_callback():
         token = google_client.authorize_access_token()
         userinfo = token.get("userinfo") or google_client.parse_id_token(token)
         if not (userinfo.get("email_verified") and userinfo.get("sub") and userinfo.get("email")):
-            return _google_failure()
+            return _google_failure(failure_endpoint)
+        if linking:
+            link_google_account(current_user, userinfo["sub"])
+            flash(_("Google account connected."), "success")
+            return redirect(url_for("main.profile"))
         user, _created = find_or_create_google_user(
             userinfo["email"], sub=userinfo["sub"], name=userinfo.get("name")
         )
     except Exception:
         current_app.logger.exception("Google sign-in callback failed")
-        return _google_failure()
+        return _google_failure(failure_endpoint)
     # The status gate sits outside the try: refusals show their specific
     # pinned message, and only active accounts get a session.
     if user.status == "pending":

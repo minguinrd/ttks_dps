@@ -53,6 +53,20 @@
             <i class="ph ph-camera" aria-hidden="true"></i>{{ _("Upload") }}
           </button>
         </form>
+        {% if google_enabled %}
+        <hr class="my-4" />
+        <h2 class="h5 mb-3">{{ _("Google sign-in") }}</h2>
+        {% if current_user.google_sub %}
+        <p class="mb-0">{{ _("Your Google account is connected.") }}</p>
+        {% else %}
+        <form method="post" action="{{ url_for('auth.google_link') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-outline-secondary">
+            <i class="ph ph-google-logo" aria-hidden="true"></i>{{ _("Connect Google account") }}
+          </button>
+        </form>
+        {% endif %}
+        {% endif %}
       </div>
     </div>
   </div>

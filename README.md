@@ -100,7 +100,7 @@ Pinned in `.env.example` and read by `app/config.py`:
 | `SESSION_COOKIE_SECURE` | `true` when served over HTTPS (session/remember cookies become Secure; default `false`) |
 | `TRUSTED_PROXIES` | Number of reverse proxies whose `X-Forwarded-*` headers are trusted (default `0`; use `1` behind nginx/Traefik so OAuth redirect URLs get `https`) |
 | `GUNICORN_WORKERS` | Gunicorn worker count in Docker (default `2`; see `gunicorn.conf.py` for the other `GUNICORN_*` knobs) |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional Google sign-in — the "Sign in with Google" button appears only when both are set. Google sign-in creates an active account immediately (no admin approval); password registration still requires approval. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional Google sign-in — the "Sign in with Google" button appears only when both are set. Google sign-in creates an active account immediately (no admin approval); password registration still requires approval. An existing account is never matched by email: its owner signs in with their password and connects Google from the profile page. |
 
 The app refuses to start without `SECRET_KEY` or with a malformed
 `BACKUP_HOUR`. `GET /healthz` is an unauthenticated health probe (used by the

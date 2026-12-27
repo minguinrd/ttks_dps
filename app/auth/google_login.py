@@ -11,14 +11,27 @@ class GoogleAuthError(Exception):
     """A Google identity cannot be safely mapped to an account (sub/email conflict)."""
 
 
+def link_google_account(user: User, sub: str) -> None:
+    """Attach the Google identity ``sub`` to the signed-in ``user`` and commit."""
+    owner = db.session.scalar(db.select(User).filter_by(google_sub=sub))
+    if owner is not None and owner.id != user.id:
+        raise GoogleAuthError("Google account already linked to another user")
+    if user.google_sub not in (None, sub):
+        raise GoogleAuthError("user already linked to a different Google account")
+    user.google_sub = sub
+    db.session.commit()
+
+
 def find_or_create_google_user(email: str, *, sub: str, name: str | None) -> tuple[User, bool]:
     """Match a Google identity to a user, creating an active user when new.
 
     Returns ``(user, created)``. The Google ``sub`` is the primary key of the
-    identity: it wins over an email match. An email match that carries a
-    *different* ``google_sub`` is an identity conflict and raises
-    :class:`GoogleAuthError`. A link-less email match gets its ``google_sub``
-    set. Google proved the account, so new users are born ``active`` and land
+    identity: it wins over an email match. An email match is never linked or
+    signed in: account emails are self-declared, so the account may belong to
+    whoever typed that address first. It raises :class:`GoogleAuthError`; the
+    owner links from the profile page instead (:func:`link_google_account`).
+    A pending/suspended match is returned unlinked so the callback can show
+    its specific refusal. Google proved the account, so new users are born ``active`` and land
     in the app immediately; all admins get a ``registered via Google``
     notification for visibility. Pre-existing accounts keep their status
     (pending stays refused by the callback). Commits the session.
@@ -30,10 +43,8 @@ def find_or_create_google_user(email: str, *, sub: str, name: str | None) -> tup
     lowered = email.lower()
     user = db.session.scalar(db.select(User).filter(db.func.lower(User.email) == lowered))
     if user is not None:
-        if user.google_sub is not None:
-            raise GoogleAuthError("email already linked to a different Google account")
-        user.google_sub = sub
-        db.session.commit()
+        if user.google_sub is not None or user.is_active:
+            raise GoogleAuthError("email belongs to an account not linked to this Google account")
         return user, False
 
     base = lowered.split("@", 1)[0]

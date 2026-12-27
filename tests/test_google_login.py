@@ -159,20 +159,113 @@ def test_suspended_google_user_refused(app, google_app, user_factory, monkeypatc
         assert "_user_id" not in sess
 
 
-def test_existing_active_user_links_and_logs_in(app, google_app, user_factory, monkeypatch):
+# Account emails are self-declared: whoever registered with someone else's
+# address must not receive that person's Google sign-ins. Do not relax this to
+# an automatic link; linking goes through the profile page.
+def test_email_match_never_links_or_logs_in(app, google_app, user_factory, monkeypatch):
     user = user_factory(username="amy", email="amy@example.com", status="active")
     stub_google(monkeypatch, email="amy@example.com", sub="g-4")
     client = google_app.test_client()
 
+    resp = client.get("/auth/google/callback", follow_redirects=True)
+
+    assert GOOGLE_FAILURE_MESSAGE in resp.get_data(as_text=True)
+    with client.session_transaction() as sess:
+        assert "_user_id" not in sess
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count(User.id))) == 1
+        assert db.session.get(User, user.id).google_sub is None
+
+
+def test_pending_email_match_is_not_linked(app, google_app, user_factory, monkeypatch):
+    # A link made while pending would become a working login once approved.
+    user = user_factory(username="pat", email="pat@example.com", status="pending")
+    stub_google(monkeypatch, email="pat@example.com", sub="g-9")
+
+    google_app.test_client().get("/auth/google/callback")
+
+    with app.app_context():
+        assert db.session.get(User, user.id).google_sub is None
+
+
+def _start_link(client, monkeypatch):
+    """POST the profile page's "Connect Google account" form (no network I/O)."""
+    from app.extensions import oauth
+
+    monkeypatch.setattr(
+        oauth.google,
+        "load_server_metadata",
+        lambda: {"authorization_endpoint": "https://accounts.google.com/o/oauth2/v2/auth"},
+    )
+    return client.post("/auth/google/link")
+
+
+def test_profile_link_then_google_login(app, google_app, user_factory, login, monkeypatch):
+    # The Google address may differ from the account's email.
+    user = user_factory(username="lin", email="lin@example.com")
+    stub_google(monkeypatch, email="lin.personal@example.com", sub="g-10")
+    client = google_app.test_client()
+    login(client, user)
+    assert 'action="/auth/google/link"' in client.get("/profile").get_data(as_text=True)
+
+    started = _start_link(client, monkeypatch)
+    assert "accounts.google.com" in started.headers["Location"]
     resp = client.get("/auth/google/callback")
 
-    assert resp.status_code == 302
-    assert resp.headers["Location"] == "/"
+    assert resp.headers["Location"] == "/profile"
+    with app.app_context():
+        assert db.session.get(User, user.id).google_sub == "g-10"
+    assert 'action="/auth/google/link"' not in client.get("/profile").get_data(as_text=True)
+
+    fresh = google_app.test_client()
+    fresh.get("/auth/google/callback")
+    with fresh.session_transaction() as sess:
+        assert sess.get("_user_id") == str(user.id)
+
+
+def test_link_refuses_google_account_of_another_user(
+    app, google_app, user_factory, login, monkeypatch
+):
+    owner = user_factory(username="owner", google_sub="g-11")
+    user = user_factory(username="other")
+    stub_google(monkeypatch, email="owner@example.com", sub="g-11")
+    client = google_app.test_client()
+    login(client, user)
+
+    _start_link(client, monkeypatch)
+    resp = client.get("/auth/google/callback")
+
+    assert resp.headers["Location"] == "/profile"
     with client.session_transaction() as sess:
         assert sess.get("_user_id") == str(user.id)
     with app.app_context():
-        stored = db.session.get(User, user.id)
-        assert stored.google_sub == "g-4"
+        assert db.session.get(User, user.id).google_sub is None
+        assert db.session.get(User, owner.id).google_sub == "g-11"
+
+
+def test_abandoned_link_does_not_capture_later_sign_in(
+    app, google_app, user_factory, login, monkeypatch
+):
+    # Shared browser: a link started but never finished, then a plain Google
+    # sign-in by someone else must not attach to the first person's account.
+    user = user_factory(username="first")
+    stub_google(monkeypatch, email="second@example.com", sub="g-12")
+    client = google_app.test_client()
+    login(client, user)
+
+    _start_link(client, monkeypatch)
+    client.get("/auth/google")
+    client.get("/auth/google/callback")
+
+    with app.app_context():
+        assert db.session.get(User, user.id).google_sub is None
+
+
+def test_link_requires_login(app, google_app, db_schema):
+    resp = google_app.test_client().post("/auth/google/link")
+
+    assert resp.status_code == 302
+    assert resp.headers["Location"].startswith("/auth/login")
 
 
 def test_sub_preferred_over_email(app, google_app, user_factory, monkeypatch):
