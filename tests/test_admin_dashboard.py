@@ -7,6 +7,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.admin.routes import compute_dashboard_stats
+
 
 def _text(html):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
@@ -80,6 +82,23 @@ def test_dashboard_workload_counts_active_staff(client, user_factory, login, tic
     assert "Ada Admin 0 0" in text
     # Busiest first.
     assert text.index("Bo Busy 2 1") < text.index("Ada Admin 0 0")
+
+
+def test_reopened_ticket_is_not_resolved_this_week(
+    app, client, user_factory, login, ticket_factory
+):
+    admin = user_factory(username="dash-re-admin", role="admin")
+    agent = user_factory(username="dash-re-agent", role="agent", full_name="Rea Open")
+    requester = user_factory(username="dash-re-req")
+    yesterday = _now() - timedelta(days=1)
+    # Reopening keeps the old resolved_at; closing a resolved ticket does too.
+    ticket_factory(requester, status="assigned", assignee=agent, resolved_at=yesterday)
+    ticket_factory(requester, status="closed", assignee=agent, resolved_at=yesterday)
+    login(client, admin)
+
+    with app.app_context():
+        assert compute_dashboard_stats()["resolved_this_week"] == 1
+    assert "Rea Open 1 1" in _text(client.get("/admin/").get_data(as_text=True))
 
 
 def test_dashboard_warns_on_stale_backup(client, user_factory, login, backup_dir):

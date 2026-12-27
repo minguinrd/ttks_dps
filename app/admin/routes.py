@@ -32,7 +32,7 @@ def compute_dashboard_stats() -> dict:
     """Aggregate the dashboard numbers (reads the DB; needs an app context).
 
     Keys: ``open``/``assigned`` count tickets by status; ``resolved_this_week``
-    counts tickets resolved in the last 7 days; ``pending_users`` counts awaiting
+    counts tickets resolved in the last 7 days and not reopened; ``pending_users`` counts awaiting
     registrations; ``by_category``/``by_priority`` are zero-filled breakdowns over
     all tickets; ``oldest_unassigned`` is the ``created_at`` of the oldest open
     ticket with no assignee (or ``None``); ``stale_assignee`` counts in-progress
@@ -61,7 +61,7 @@ def compute_dashboard_stats() -> dict:
             db.select(db.func.count(Ticket.id)).where(Ticket.status == TicketStatus.assigned)
         ),
         "resolved_this_week": db.session.scalar(
-            db.select(db.func.count(Ticket.id)).where(Ticket.resolved_at >= week_ago)
+            db.select(db.func.count(Ticket.id)).where(*_resolved_since(week_ago))
         ),
         "pending_users": db.session.scalar(
             db.select(db.func.count(User.id)).where(User.status == "pending")
@@ -80,6 +80,14 @@ def compute_dashboard_stats() -> dict:
 
 def _naive_utc_now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None, microsecond=0)
+
+
+def _resolved_since(cutoff: datetime) -> tuple:
+    """Same rule as ``durations.resolution_time``: a reopened ticket is not resolved."""
+    return (
+        Ticket.resolved_at >= cutoff,
+        Ticket.status.in_((TicketStatus.resolved, TicketStatus.closed)),
+    )
 
 
 def _stale_query(*columns):
@@ -139,7 +147,7 @@ def compute_dashboard_details() -> dict:
     resolved_week = dict(
         db.session.execute(
             db.select(Ticket.assignee_id, db.func.count(Ticket.id))
-            .where(Ticket.resolved_at >= week_ago)
+            .where(*_resolved_since(week_ago))
             .group_by(Ticket.assignee_id)
         ).all()
     )
