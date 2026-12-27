@@ -384,6 +384,7 @@
   "Where it happens: device, program, room.": "Dónde ocurre: equipo, programa, sala.",
   "You have these tickets in progress. If it is the same problem, add a comment there instead.": "Tienes estos tickets en curso. Si es el mismo problema, añade un comentario allí en lugar de abrir otro.",
   "Your account has no department; an admin can set one.": "Tu cuenta no tiene departamento; un administrador puede asignártelo.",
+  "Could not connect the Google account. Please try again.": "No se pudo conectar la cuenta de Google. Inténtalo de nuevo.",
   "Connect Google account": "Conectar cuenta de Google",
   "Google account connected.": "Cuenta de Google conectada.",
   "Your Google account is connected.": "Tu cuenta de Google está conectada."

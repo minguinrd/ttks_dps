@@ -236,6 +236,10 @@ def test_link_refuses_google_account_of_another_user(
     resp = client.get("/auth/google/callback")
 
     assert resp.headers["Location"] == "/profile"
+    # Already signed in: the sign-in advice ("use your password") makes no sense.
+    page = client.get("/profile").get_data(as_text=True)
+    assert "Could not connect the Google account. Please try again." in page
+    assert "Google sign-in failed" not in page
     with client.session_transaction() as sess:
         assert sess.get("_user_id") == str(user.id)
     with app.app_context():
