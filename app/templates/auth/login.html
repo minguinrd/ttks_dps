@@ -1,9 +1,10 @@
-{% extends "base.html" %} {% from "macros/forms.html" import field %} {% from "macros/auth.html" import auth_brand with context %} {% block title %}{{ _("Sign in") }}{% endblock %} {% block content %}
+{% extends "base.html" %} {% from "macros/forms.html" import field %} {% from "macros/auth.html" import auth_brand, google_button with context %} {% block title %}{{ _("Sign in") }}{% endblock %} {% block content %}
 <div class="auth-shell">
   {{ auth_brand() }}
   <div class="panel p-4">
     <h1 class="h4 mb-1">{{ _("Sign in") }}</h1>
     <p class="text-muted mb-4">{{ _("Open a ticket or check how yours are going.") }}</p>
+    {{ google_button(_("Sign in with Google")) }}
     <form method="post" novalidate>
       {{ form.hidden_tag() }}
       {{ field(form.username, autocomplete="username", autocapitalize="none", spellcheck="false", autofocus=True) }}
@@ -12,12 +13,6 @@
         <i class="ph ph-sign-in" aria-hidden="true"></i>{{ _(form.submit.label.text) }}
       </button>
     </form>
-    {% if google_enabled %}
-    <div class="divider-text">{{ _("or") }}</div>
-    <a href="{{ url_for('auth.google') }}" class="btn btn-outline-secondary w-100"
-      ><i class="ph ph-google-logo" aria-hidden="true"></i>{{ _("Sign in with Google") }}</a
-    >
-    {% endif %}
   </div>
   <p class="text-center mt-3">
     {{ _("No account yet?") }} <a href="{{ url_for('auth.register') }}">{{ _("Register") }}</a>

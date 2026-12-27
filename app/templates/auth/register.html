@@ -1,8 +1,10 @@
-{% extends "base.html" %} {% from "macros/forms.html" import field %} {% from "macros/auth.html" import auth_brand with context %} {% block title %}{{ _("Register") }}{% endblock %} {% block content %}
+{% extends "base.html" %} {% from "macros/forms.html" import field %} {% from "macros/auth.html" import auth_brand, google_button with context %} {% block title %}{{ _("Register") }}{% endblock %} {% block content %}
 <div class="auth-shell auth-shell-wide">
   {{ auth_brand() }}
   <div class="panel p-4">
-    <h1 class="h4 mb-1">{{ _("Register") }}</h1>
+    <h1 class="h4 mb-{{ 3 if google_enabled else 1 }}">{{ _("Register") }}</h1>
+    {{ google_button(_("Sign up with Google")) }}
+    {# Below the Google button: those accounts need no approval. #}
     <p class="text-muted mb-4">{{ _("An administrator reviews new accounts before you can sign in.") }}</p>
     <form method="post" novalidate>
       {{ form.hidden_tag() }}

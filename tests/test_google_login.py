@@ -72,6 +72,14 @@ def test_google_button_shown_with_config(google_app):
     assert "/auth/google" in html
 
 
+def test_register_page_offers_google_only_when_configured(client, google_app, db_schema):
+    assert 'href="/auth/google"' not in client.get("/auth/register").get_data(as_text=True)
+
+    html = google_app.test_client().get("/auth/register").get_data(as_text=True)
+    assert 'href="/auth/google"' in html
+    assert "Registrarse con Google" in html
+
+
 def test_google_login_redirects_to_google(google_app, monkeypatch):
     from app.extensions import oauth
 
