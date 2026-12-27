@@ -288,10 +288,6 @@ a {
   border-color: var(--ui-line);
 }
 
-:root[data-bs-theme="dark"] .navbar-toggler-icon {
-  filter: invert(1);
-}
-
 .nav-icon {
   position: relative;
   display: inline-flex;

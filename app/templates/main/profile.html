@@ -28,12 +28,14 @@
             {{ form.email(class_="form-control" + (" is-invalid" if form.email.errors else "")) }}
             {{ field_errors(form.email) }}
           </div>
-          <button type="submit" class="btn btn-primary">
-            <i class="ph ph-floppy-disk" aria-hidden="true"></i>{{ _("Save") }}
-          </button>
-          <a class="btn btn-outline-secondary" href="{{ url_for('main.profile_password') }}"
-            ><i class="ph ph-key" aria-hidden="true"></i>{{ _("Change password") }}</a
-          >
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="ph ph-floppy-disk" aria-hidden="true"></i>{{ _("Save") }}
+            </button>
+            <a class="btn btn-outline-secondary" href="{{ url_for('main.profile_password') }}"
+              ><i class="ph ph-key" aria-hidden="true"></i>{{ _("Change password") }}</a
+            >
+          </div>
         </form>
         <hr class="my-4" />
         <h2 class="h5 mb-3">{{ _("Profile picture") }}</h2>
