@@ -81,7 +81,8 @@ docker compose start web
 
 `flask restore-backup` refuses to restore the live database over itself, runs
 `PRAGMA integrity_check` on the backup first, keeps a safety copy of the
-current database as `DATA_DIR/pre-restore-<UTCtimestamp>.db`, swaps the backup
+current database as `DATA_DIR/pre-restore-<UTCtimestamp>.db` (plus a matching
+`-wal` file after an unclean stop; keep the two together), swaps the backup
 in, and deletes stale `-wal`/`-shm` sidecar files.
 
 ## Environment variables

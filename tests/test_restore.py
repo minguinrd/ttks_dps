@@ -113,6 +113,26 @@ def test_restore_takes_safety_copy(tmp_path):
     assert _users(safety_copies[0]) == ["alice", "bob"]
 
 
+def test_safety_copy_keeps_changes_still_in_the_wal(tmp_path):
+    # After a crash the newest commits exist only in live.db-wal.
+    app, live, backup_file = _setup(tmp_path)
+    wal = Path(f"{live}-wal")
+    conn = sqlite3.connect(live)
+    conn.execute("PRAGMA journal_mode=WAL")
+    _add_user(live, "carol")
+    crashed_db, crashed_wal = live.read_bytes(), wal.read_bytes()
+    conn.close()  # checkpoints and removes the WAL: put the crashed state back
+    live.write_bytes(crashed_db)
+    wal.write_bytes(crashed_wal)
+
+    result = app.test_cli_runner().invoke(args=["restore-backup", str(backup_file)])
+
+    assert result.exit_code == 0, result.output
+    assert _users(live) == ["alice"]
+    (safety_copy,) = tmp_path.glob("pre-restore-*.db")
+    assert _users(safety_copy) == ["alice", "bob", "carol"]
+
+
 def test_restore_cleans_wal_sidecars(tmp_path):
     app = _fresh_app(tmp_path)
     _schema(app)

@@ -54,7 +54,13 @@ def restore_backup(path: str | None) -> None:
         raise click.ClickException("refusing to restore the live database over itself")
     if live.exists():
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-        shutil.copy2(live, Path(current_app.config["DATA_DIR"]) / f"pre-restore-{stamp}.db")
+        safety = Path(current_app.config["DATA_DIR"]) / f"pre-restore-{stamp}.db"
+        shutil.copy2(live, safety)
+        # After an unclean stop the newest commits exist only in the WAL. Copy
+        # it as is: a SQLite-level backup would fail on a damaged live database.
+        wal = Path(f"{live}-wal")
+        if wal.exists():
+            shutil.copy2(wal, f"{safety}-wal")
     shutil.copy2(source, live)
     for sidecar in (Path(f"{live}-wal"), Path(f"{live}-shm")):
         sidecar.unlink(missing_ok=True)
