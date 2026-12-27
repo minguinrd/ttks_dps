@@ -1,4 +1,4 @@
-{% extends "base.html" %} {% from "macros/badges.html" import role_label, avatar, when %} {% block title %}{{ _("Users") }}{% endblock %} {% block content %}
+{% extends "base.html" %} {% from "macros/badges.html" import role_label, avatar, when %} {% from "macros/forms.html" import fold_button %} {% block title %}{{ _("Users") }}{% endblock %} {% block content %}
 <div class="page-head">
   <h1>{{ _("Users") }}</h1>
   <a class="btn btn-primary" href="{{ url_for('admin.user_new') }}"
@@ -22,7 +22,7 @@
   </ul>
 </nav>
 
-<form method="get" action="{{ url_for('admin.users') }}" class="filter-bar" role="search">
+<form method="get" action="{{ url_for('admin.users') }}" class="filter-bar sm-fold" id="user-filters" role="search">
   <input type="hidden" name="status" value="{{ status }}" />
   <div class="filter filter-grow">
     <label class="form-label" for="user-search">{{ _("Search") }}</label>
@@ -36,7 +36,8 @@
       placeholder="{{ _("Name, username or email") }}"
     />
   </div>
-  <div class="filter">
+  {{ fold_button("user-filters", _("Filters"), "funnel", 1 if role else 0) }}
+  <div class="filter sm-extra">
     <label class="form-label" for="user-role">{{ _("Role") }}</label>
     <select class="form-select" id="user-role" name="role">
       <option value="">{{ _("Any") }}</option>
@@ -45,7 +46,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="filter-actions">
+  <div class="filter-actions sm-extra">
     <button type="submit" class="btn btn-primary"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>{{ _("Search") }}</button>
     {% if search or role %}
     <a class="btn btn-outline-secondary" href="{{ url_for('admin.users', status=status) }}">{{ _("Reset") }}</a>

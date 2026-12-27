@@ -1,0 +1,61 @@
+{# Embedded in sw.js: shown without network, so it must not load anything. #}
+<!doctype html>
+<html lang="{{ g.locale | default('es') }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{{ _("You are offline") }} · {{ branding.site_name }}</title>
+    <style>
+      body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 1.5rem;
+        box-sizing: border-box;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        font: 1rem/1.5 system-ui, sans-serif;
+        color: #17202b;
+        background: #f5f6f8;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 0.5rem 0;
+      }
+      p {
+        margin: 0 auto 1.5rem;
+        max-width: 22rem;
+      }
+      button {
+        justify-self: center;
+        min-height: 48px;
+        padding: 0 1.5rem;
+        border: 2px solid currentColor;
+        border-radius: 0.5rem;
+        font: inherit;
+        font-weight: 700;
+        color: inherit;
+        background: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          color: #e6e9ee;
+          background: #10161e;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <strong>{{ branding.site_name }}</strong>
+    <h1>{{ _("You are offline") }}</h1>
+    <p>{{ _("Check your connection. This page will load again as soon as it is back.") }}</p>
+    <button type="button" onclick="location.reload()">{{ _("Try again") }}</button>
+    <script>
+      addEventListener("online", function () {
+        location.reload();
+      });
+    </script>
+  </body>
+</html>

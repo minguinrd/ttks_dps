@@ -102,3 +102,40 @@ def test_manifest_reachable_during_forced_password_change(
     resp = client.get("/manifest.webmanifest")
     assert resp.status_code == 200
     assert resp.mimetype == "application/manifest+json"
+
+
+def test_service_worker_carries_offline_page_in_reader_language(
+    client, app, db_schema, user_factory, login
+):
+    resp = client.get("/sw.js")
+    assert resp.status_code == 200
+    assert resp.mimetype == "text/javascript"
+    # Never pinned by HTTP caches: a stale worker outlives deploys.
+    assert resp.headers["Cache-Control"] == "no-cache"
+    assert "Sin conexi" in resp.get_data(as_text=True)
+
+    login(client, user_factory(language="en"))
+    assert "You are offline" in client.get("/sw.js").get_data(as_text=True)
+
+
+def test_service_worker_survives_hostile_site_name(client, app, db_schema):
+    with app.app_context():
+        set_setting("site_name", "</script>`${x}`\"';")
+    body = client.get("/sw.js").get_data(as_text=True)
+    line = next(row for row in body.splitlines() if row.startswith("const OFFLINE_PAGE = "))
+    page = json.loads(line.removeprefix("const OFFLINE_PAGE = ").removesuffix(";"))
+    assert "&lt;/script&gt;" in page
+
+
+def test_service_worker_reachable_during_forced_password_change(client, user_factory, login):
+    login(client, user_factory(must_change_password=True))
+    assert client.get("/sw.js").status_code == 200
+
+
+def test_manifest_shortcuts_resolve(client, user_factory, login):
+    login(client, user_factory(language="en"))
+    data = json.loads(client.get("/manifest.webmanifest").get_data(as_text=True))
+    assert [s["name"] for s in data["shortcuts"]] == ["New ticket", "My Tickets"]
+    for shortcut in data["shortcuts"]:
+        assert client.get(shortcut["url"]).status_code == 200
+        assert client.get(shortcut["icons"][0]["src"]).status_code == 200

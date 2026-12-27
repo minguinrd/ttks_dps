@@ -6,7 +6,7 @@
       {% if is_staff %}{{ _("Tickets you opened or that are assigned to you.") }}{% else %}{{ _("Open a ticket or check how yours are going.") }}{% endif %}
     </p>
   </div>
-  <a class="btn btn-primary" href="{{ url_for('tickets.new') }}"
+  <a class="btn btn-primary d-none d-lg-inline-flex" href="{{ url_for('tickets.new') }}"
     ><i class="ph ph-plus" aria-hidden="true"></i>{{ _("New ticket") }}</a
   >
 </div>

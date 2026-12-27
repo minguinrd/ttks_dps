@@ -288,6 +288,102 @@ a {
   border-color: var(--ui-line);
 }
 
+/* A <button> that reads as a navbar link. */
+.nav-button {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: 0;
+}
+
+.nav-button .ph {
+  font-size: 1.35rem;
+}
+
+/* Phones and tablets: bottom tab bar (base.html). Its height is reserved on
+   <body> so it never covers content; env() clears the home indicator. */
+:root {
+  --tabbar-h: 0px;
+}
+
+:root:has(.tabbar) {
+  --tabbar-h: calc(3.75rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 992px) {
+  :root:has(.tabbar) {
+    --tabbar-h: 0px;
+  }
+}
+
+body {
+  padding-bottom: var(--tabbar-h);
+  /* Notch in landscape. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+html {
+  scroll-padding-bottom: calc(var(--tabbar-h) + 1rem);
+}
+
+.tabbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1030;
+  display: flex;
+  height: var(--tabbar-h);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--ui-surface);
+  border-top: 1px solid var(--ui-line);
+}
+
+.tabbar a {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: var(--ui-text-muted);
+  border-top: 3px solid transparent;
+}
+
+.tabbar a[aria-current="page"] {
+  color: var(--ui-text);
+  border-top-color: var(--accent);
+}
+
+.tabbar a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.tab-icon {
+  position: relative;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.tab-badge {
+  position: absolute;
+  top: -0.3rem;
+  left: 60%;
+  min-width: 1.15rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--pr-urgent);
+}
+
 .nav-icon {
   position: relative;
   display: inline-flex;
@@ -434,8 +530,24 @@ a {
 @media (pointer: coarse) {
   .btn,
   .btn-sm,
-  .dropdown-item {
+  .dropdown-item,
+  .form-control,
+  .form-select,
+  .navbar-toggler,
+  .navbar .nav-link,
+  .status-tabs a,
+  .segmented a {
     min-height: 44px;
+  }
+
+  .segmented a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* No Ctrl key on a touch keyboard. */
+  .composer-hint .when-public {
+    display: none;
   }
 }
 
@@ -1119,8 +1231,11 @@ textarea.form-control {
   color: var(--ui-text-muted);
 }
 
-.filter-bar .form-select {
-  font-size: 0.9375rem;
+/* Below 16px iOS zooms into the field on focus: only wide screens shrink it. */
+@media (min-width: 768px) {
+  .filter-bar .form-select {
+    font-size: 0.9375rem;
+  }
 }
 
 .filter-bar .filter-actions {
@@ -1128,8 +1243,15 @@ textarea.form-control {
   gap: 0.5rem;
 }
 
+/* Phones: search and the "Filters" button share the first row. */
 .filter-bar .filter-grow {
-  flex: 3 1 16rem;
+  flex: 1 1 10rem;
+}
+
+@media (min-width: 768px) {
+  .filter-bar .filter-grow {
+    flex: 3 1 16rem;
+  }
 }
 
 .filter-bar .filter-auto {
@@ -1149,9 +1271,59 @@ textarea.form-control {
   flex: 1 1 11.5rem;
 }
 
-/* With JS, selects submit on change, so the Apply button is redundant. */
-.js .filter-bar [data-autosubmit-hide] {
+/* With JS, selects submit on change, so the Apply button is redundant.
+   Phones keep it: the unfolded filters apply together (app.js). */
+@media (min-width: 768px) {
+  .js .filter-bar [data-autosubmit-hide] {
+    display: none;
+  }
+}
+
+/* Folding on phones: the .sm-extra parts of an .sm-fold block hide until its
+   .sm-toggle button opens it. Without JS, on wide screens and in print
+   everything shows. */
+.sm-toggle {
   display: none;
+}
+
+.sm-toggle .count {
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--ui-accent-ink);
+  background: var(--ui-accent-wash);
+}
+
+.sm-toggle .ph-caret-down {
+  margin-right: 0;
+  transition: transform var(--ui-transition);
+}
+
+.sm-toggle[aria-expanded="true"] .ph-caret-down {
+  transform: rotate(180deg);
+}
+
+@media screen and (max-width: 767.98px) {
+  .js .sm-toggle {
+    display: inline-flex;
+  }
+
+  .js .sm-fold:not(.is-open) .sm-extra {
+    display: none;
+  }
+
+  .sm-fold.is-open .sm-toggle:not(:last-child) {
+    margin-bottom: 0.75rem;
+  }
+
+  .filter-bar.sm-fold.is-open .sm-toggle {
+    margin-bottom: 0;
+  }
+
+  #report-tickets > .sm-toggle,
+  #ticket-facts > .sm-toggle {
+    width: 100%;
+  }
 }
 
 /* "New update": unread activity on a ticket the viewer follows. */
@@ -1367,7 +1539,30 @@ textarea.form-control {
   gap: 0.5rem;
 }
 
+/* One column on phones: description, actions, thread. */
+.ticket-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.ticket-layout .panel + .sm-fold {
+  margin-top: 1rem;
+}
+
 @media (min-width: 992px) {
+  .ticket-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    /* The aside spans both rows; only the thread's row may stretch. */
+    grid-template-rows: auto 1fr;
+    gap: 1.5rem;
+  }
+
+  .ticket-layout > aside {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
   .detail-aside {
     position: sticky;
     top: 1rem;
@@ -1899,7 +2094,24 @@ details.disclosure > .disclosure-body {
 }
 
 .users-table .person-names > span {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+/* Phones: the person heads the card, full width, without the "User" label. */
+@media screen and (max-width: 767.98px) {
+  .users-table td:first-child {
+    display: block;
+  }
+
+  .users-table td:first-child::before {
+    content: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .users-table .person-names > span {
+    white-space: nowrap;
+  }
 }
 
 .users-table .person-names .small {
@@ -2261,6 +2473,7 @@ a.hint:hover {
    -------------------------------------------------------------------------- */
 .toast-container {
   z-index: 1090;
+  margin-bottom: var(--tabbar-h);
 }
 
 .toast-container .toast {

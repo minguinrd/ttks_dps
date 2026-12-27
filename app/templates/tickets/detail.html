@@ -1,4 +1,4 @@
-{% extends "base.html" %} {% from "macros/badges.html" import status_badge, priority_badge, avatar, when %} {% from "macros/forms.html" import field_label, field_errors %} {% block title %}{{ _("Ticket #{ticket_id}").format(ticket_id=ticket.id) }}{% endblock %} {% block content %}
+{% extends "base.html" %} {% from "macros/badges.html" import status_badge, priority_badge, avatar, when %} {% from "macros/forms.html" import field_label, field_errors, fold_button %} {% block title %}{{ _("Ticket #{ticket_id}").format(ticket_id=ticket.id) }}{% endblock %} {% block content %}
 {# Action availability: status + the viewer's role and stake in the ticket. #}
 {% set is_staff = current_user.role in ("agent", "admin") %}
 {% set is_requester = current_user.id == ticket.requester_id %}
@@ -27,8 +27,10 @@
   </div>
 </header>
 
-<div class="row g-4">
-  <div class="col-lg-8">
+{# Source order is the phone order: act first, then read the thread. Wide
+   screens place the aside in a second column (main.css, 10). #}
+<div class="ticket-layout">
+  <div class="ticket-main">
     <section class="panel" aria-labelledby="desc-title">
       <h2 class="panel-title" id="desc-title">{{ _("Description") }}</h2>
       <div class="ticket-body">{{ ticket.description }}</div>
@@ -82,73 +84,9 @@
       </div>
     </details>
     {% endif %}
-
-    <section class="mt-4" aria-labelledby="thread-title">
-      <h2 class="h5 mb-3" id="thread-title">
-        {{ _("Thread") }} <span class="text-muted fw-normal">({{ public_count }})</span>
-      </h2>
-      {% if comments %}
-      <ol class="thread">
-        {% for comment in comments %} {% if comment.is_system %}
-        <li class="thread-event">
-          <i class="ph ph-arrows-left-right" aria-hidden="true"></i>
-          <p>{{ _(comment.body) }} {{ when(comment.created_at) }}</p>
-        </li>
-        {% elif not comment.is_internal or current_user.role != "user" %}
-        <li class="thread-item{% if comment.is_internal %} is-internal{% endif %}">
-          {{ avatar(comment.author) }}
-          <div>
-            <div class="thread-meta">
-              <strong>{{ comment.author.full_name or comment.author.username }}</strong>
-              {{ when(comment.created_at) }}
-              {% if comment.is_internal %}
-              <span class="internal-tag"
-                ><i class="ph ph-lock-simple" aria-hidden="true"></i>{{ _("Internal note") }}</span
-              >
-              {% endif %}
-            </div>
-            <div class="thread-bubble comment-body">{{ comment.body }}</div>
-          </div>
-        </li>
-        {% endif %} {% endfor %}
-      </ol>
-      {% else %}
-      <p class="text-muted">{{ _("No comments yet.") }}</p>
-      {% endif %} {% if ticket.status != "closed" %}
-      <div class="panel composer no-print">
-        <form
-          method="post"
-          action="{{ url_for('tickets.comment', ticket_id=ticket.id) }}"
-          class="no-print"
-          novalidate
-        >
-          {{ comment_form.hidden_tag() }}
-          <div class="mb-3">
-            {{ field_label(comment_form.body) }} {{ comment_form.body(class_="form-control" + (" is-invalid" if comment_form.body.errors else ""), rows="3", **{"data-submit-shortcut": "", "aria-describedby": "composer-hint"}) }} {{ field_errors(comment_form.body) }}
-            <p class="composer-hint" id="composer-hint">
-              <span class="when-public">{{ _("Ctrl + Enter to send.") }}</span>
-              {% if current_user.role != "user" %}<span class="when-internal"
-                ><i class="ph ph-lock-simple" aria-hidden="true"></i>{{ _("Only agents and admins will see this note.") }}</span
-              >{% endif %}
-            </p>
-          </div>
-          <div class="composer-actions">
-            {% if current_user.role != "user" %}
-            <div class="form-check m-0">
-              {{ comment_form.is_internal(class_="form-check-input") }} {{ field_label(comment_form.is_internal, "form-check-label") }}
-            </div>
-            {% else %}<span></span>{% endif %}
-            <button type="submit" class="btn btn-primary">
-              <i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>{{ _("Post comment") }}
-            </button>
-          </div>
-        </form>
-      </div>
-      {% endif %}
-    </section>
   </div>
 
-  <aside class="col-lg-4">
+  <aside>
     <div class="detail-aside">
       {% if has_actions %}
       <section class="panel no-print" aria-labelledby="actions-title">
@@ -224,7 +162,9 @@
       </section>
       {% endif %}
 
-      <section class="panel" aria-labelledby="details-title">
+      <div class="sm-fold" id="ticket-facts">
+      {{ fold_button("ticket-facts", _("Details"), "info") }}
+      <section class="panel sm-extra" aria-labelledby="details-title">
         <h2 class="panel-title" id="details-title">{{ _("Details") }}</h2>
         <dl class="facts">
           <dt>{{ _("Requester") }}</dt>
@@ -263,7 +203,7 @@
       </section>
 
       {% if related %}
-      <section class="panel no-print" aria-labelledby="related-title">
+      <section class="panel no-print sm-extra" aria-labelledby="related-title">
         <h2 class="panel-title" id="related-title">
           {{ _("More from {name}", name=ticket.requester.full_name or ticket.requester.username) }}
         </h2>
@@ -282,7 +222,72 @@
         >
       </section>
       {% endif %}
+      </div>
     </div>
   </aside>
+
+  <section class="ticket-thread" aria-labelledby="thread-title">
+    <h2 class="h5 mb-3" id="thread-title">
+      {{ _("Thread") }} <span class="text-muted fw-normal">({{ public_count }})</span>
+    </h2>
+    {% if comments %}
+    <ol class="thread">
+      {% for comment in comments %} {% if comment.is_system %}
+      <li class="thread-event">
+        <i class="ph ph-arrows-left-right" aria-hidden="true"></i>
+        <p>{{ _(comment.body) }} {{ when(comment.created_at) }}</p>
+      </li>
+      {% elif not comment.is_internal or current_user.role != "user" %}
+      <li class="thread-item{% if comment.is_internal %} is-internal{% endif %}">
+        {{ avatar(comment.author) }}
+        <div>
+          <div class="thread-meta">
+            <strong>{{ comment.author.full_name or comment.author.username }}</strong>
+            {{ when(comment.created_at) }}
+            {% if comment.is_internal %}
+            <span class="internal-tag"
+              ><i class="ph ph-lock-simple" aria-hidden="true"></i>{{ _("Internal note") }}</span
+            >
+            {% endif %}
+          </div>
+          <div class="thread-bubble comment-body">{{ comment.body }}</div>
+        </div>
+      </li>
+      {% endif %} {% endfor %}
+    </ol>
+    {% else %}
+    <p class="text-muted">{{ _("No comments yet.") }}</p>
+    {% endif %} {% if ticket.status != "closed" %}
+    <div class="panel composer no-print">
+      <form
+        method="post"
+        action="{{ url_for('tickets.comment', ticket_id=ticket.id) }}"
+        class="no-print"
+        novalidate
+      >
+        {{ comment_form.hidden_tag() }}
+        <div class="mb-3">
+          {{ field_label(comment_form.body) }} {{ comment_form.body(class_="form-control" + (" is-invalid" if comment_form.body.errors else ""), rows="3", **{"data-submit-shortcut": "", "aria-describedby": "composer-hint"}) }} {{ field_errors(comment_form.body) }}
+          <p class="composer-hint" id="composer-hint">
+            <span class="when-public">{{ _("Ctrl + Enter to send.") }}</span>
+            {% if current_user.role != "user" %}<span class="when-internal"
+              ><i class="ph ph-lock-simple" aria-hidden="true"></i>{{ _("Only agents and admins will see this note.") }}</span
+            >{% endif %}
+          </p>
+        </div>
+        <div class="composer-actions">
+          {% if current_user.role != "user" %}
+          <div class="form-check m-0">
+            {{ comment_form.is_internal(class_="form-check-input") }} {{ field_label(comment_form.is_internal, "form-check-label") }}
+          </div>
+          {% else %}<span></span>{% endif %}
+          <button type="submit" class="btn btn-primary">
+            <i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>{{ _("Post comment") }}
+          </button>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}

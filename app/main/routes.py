@@ -190,6 +190,11 @@ def branding_logo():
 def manifest():
     """Serve the installable web app manifest; public, branding-aware."""
     branding = get_branding()
+    shortcut_icon = {
+        "src": url_for("static", filename="icons/icon-192.png"),
+        "sizes": "192x192",
+        "type": "image/png",
+    }
     data = {
         # Stable install identity: without ``id`` Chrome derives one from
         # start_url, which re-keys the installed app if the URL ever changes.
@@ -201,6 +206,11 @@ def manifest():
         "display": "standalone",
         "background_color": "#ffffff",
         "theme_color": branding["accent_color"],
+        # Long-press menu of the installed app's icon.
+        "shortcuts": [
+            {"name": _("New ticket"), "url": url_for("tickets.new"), "icons": [shortcut_icon]},
+            {"name": _("My Tickets"), "url": url_for("tickets.mine"), "icons": [shortcut_icon]},
+        ],
         "icons": [
             {
                 "src": url_for("static", filename="icons/icon-192.png"),
@@ -225,6 +235,13 @@ def manifest():
     response = Response(json.dumps(data, ensure_ascii=False), mimetype="application/manifest+json")
     response.headers["Cache-Control"] = "public, max-age=300"
     return response
+
+
+@main_bp.route("/sw.js")
+def service_worker():
+    """Service worker at the root, so its scope covers the whole site; public."""
+    body = render_template("sw.js", offline_page=render_template("offline.html"))
+    return Response(body, mimetype="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 @main_bp.route("/presence")

@@ -55,6 +55,10 @@ Datetimes are written as aware UTC but SQLite returns them naive. Use naive UTC 
 
 Server-rendered Jinja; `app/static/js/app.js` is progressive enhancement and pages must work without it. It is driven by data attributes (`data-confirm`, `data-autosubmit`, `data-draft`, `data-relative`). Reuse the macros in `app/templates/macros/` for fields, badges, avatars, timestamps, ticket lists and paging.
 
+Phones come first: write base CSS for 375px and add `min-width` queries for wider screens. Below 992px the main links live in the bottom `.tabbar` (`base.html`), not the navbar. To fold secondary content below 768px, use `.sm-fold` / `.sm-extra` with the `fold_button` macro; it stays visible without JS, on wide screens and in print.
+
+The service worker (`app/templates/sw.js`, served at `/sw.js`) only shows an embedded offline page. It must not cache pages: tickets would stay on the device after sign-out.
+
 The navbar presence list is rendered twice, in `base.html` and by `refreshPresence` in `app.js`; change both.
 
 ## Migrations

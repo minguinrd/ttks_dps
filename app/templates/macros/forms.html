@@ -31,6 +31,16 @@
 {%- endif %}
 {%- endmacro %}
 
+{#- Phones only: button that unfolds the .sm-extra parts of #target (an
+    .sm-fold element). `count` = filters in use behind it. See main.css 9. -#}
+{% macro fold_button(target, label, icon, count=0) -%}
+<button type="button" class="btn btn-outline-secondary sm-toggle" aria-expanded="false" aria-controls="{{ target }}">
+  <i class="ph ph-{{ icon }}" aria-hidden="true"></i>{{ label }}
+  {%- if count %} <span class="count">{{ count }}</span>{% endif %}
+  <i class="ph ph-caret-down" aria-hidden="true"></i>
+</button>
+{%- endmacro %}
+
 {#- One form row: label, control and its errors. Errors mark the control
    aria-invalid and link it to the message (aria-describedby); extra keyword
    arguments (autocomplete, rows, placeholder...) pass through to the control. -#}

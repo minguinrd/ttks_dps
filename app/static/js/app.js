@@ -65,8 +65,51 @@ document.addEventListener("change", function (event) {
   var field = event.target;
   if (!(field instanceof HTMLSelectElement || field instanceof HTMLInputElement)) return;
   var form = field.form;
-  if (form && form.hasAttribute("data-autosubmit")) form.requestSubmit();
+  if (!form || !form.hasAttribute("data-autosubmit")) return;
+  // Phones: the fold button is visible, so the filters apply together.
+  var toggle = form.querySelector(".sm-toggle");
+  if (toggle && toggle.offsetParent) return;
+  form.requestSubmit();
 });
+
+// Fold buttons (phones, main.css 9): show or hide the extra parts of a block.
+document.addEventListener("click", function (event) {
+  var button = event.target.closest(".sm-toggle");
+  if (!button) return;
+  var open = document.getElementById(button.getAttribute("aria-controls")).classList.toggle("is-open");
+  button.setAttribute("aria-expanded", String(open));
+});
+
+// Installable app: the worker only adds an offline page (templates/sw.js).
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(function () {});
+}
+
+// "Install app" (navbar menu). Chromium offers a prompt; iOS has none, so
+// there (navigator.standalone exists only on iOS) the button explains how.
+(function () {
+  var item = document.querySelector("[data-install]");
+  if (!item) return;
+  var prompt = null;
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault();
+    prompt = event;
+    item.hidden = false;
+  });
+  window.addEventListener("appinstalled", function () {
+    item.hidden = true;
+  });
+  if (navigator.standalone === false && typeof Swal !== "undefined") item.hidden = false;
+  item.querySelector("button").addEventListener("click", function () {
+    if (prompt) {
+      prompt.prompt();
+      prompt = null; // a prompt can be used once
+      item.hidden = true;
+    } else {
+      Swal.fire({ text: item.getAttribute("data-ios-hint"), icon: "info" });
+    }
+  });
+})();
 
 // Theme toggle (navbar): flips light/dark and remembers the choice in this
 // browser; until it is used the page follows the system setting (see the

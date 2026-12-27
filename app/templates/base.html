@@ -2,7 +2,7 @@
 <html lang="{{ g.locale | default('es') }}">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>{% block title %}{{ _("Tickets") }}{% endblock %} · {{ branding.site_name }}</title>
     {# Theme follows the OS before first paint (no flash), and .js lets CSS
@@ -123,8 +123,9 @@
         </button>
         <div class="collapse navbar-collapse" id="mainNav">
           {% if current_user.is_authenticated %}
+          {# d-none d-lg-block: phones have these in the tab bar below. #}
           <ul class="navbar-nav me-auto">
-            <li class="nav-item">
+            <li class="nav-item d-none d-lg-block">
               <a
                 class="nav-link{% if ep == 'tickets.mine' %} active{% endif %}"
                 href="/tickets/mine"
@@ -133,7 +134,7 @@
               >
             </li>
             {% if current_user.role in ("agent", "admin") %}
-            <li class="nav-item">
+            <li class="nav-item d-none d-lg-block">
               <a
                 class="nav-link{% if ep == 'tickets.queue' %} active{% endif %}"
                 href="/tickets/queue"
@@ -211,6 +212,18 @@
                 {% endfor %}
               </ul>
             </li>
+            {# Shown by app.js when the browser can install the app. #}
+            <li
+              class="nav-item d-lg-none"
+              data-install
+              data-ios-hint="{{ _("Tap the Share button, then Add to Home Screen.") }}"
+              hidden
+            >
+              <button type="button" class="nav-link nav-button">
+                <i class="ph ph-download-simple" aria-hidden="true"></i>
+                <span class="ms-2">{{ _("Install app") }}</span>
+              </button>
+            </li>
             <li class="nav-item">
               {# Hidden without JS: switching needs the script in app.js. #}
               <button
@@ -229,7 +242,7 @@
                 <span class="d-lg-none ms-2">{{ _("Dark mode") }}</span>
               </button>
             </li>
-            <li class="nav-item">
+            <li class="nav-item d-none d-lg-block">
               {% set unread = unread_count(current_user) %}
               <a
                 class="nav-link{% if ep == 'main.notifications' %} active{% endif %}"
@@ -347,6 +360,28 @@
       </div>
       {% endif %} {% endwith %} {% block content %}{% endblock %}
     </main>
+
+    {% if current_user.is_authenticated %}
+    {# Phones: the main places within thumb reach. The navbar covers them on
+       wide screens and keeps the rest (admin, profile...) on phones. #}
+    {% set tab_unread = unread_count(current_user) %}
+    <nav class="tabbar d-lg-none" aria-label="{{ _("Main sections") }}">
+      {% for endpoint, icon, label in [
+        ("tickets.mine", "ticket", _("My Tickets")),
+        ("tickets.queue", "tray", _("Queue")),
+        ("tickets.new", "plus-circle", _("New ticket")),
+        ("main.notifications", "bell", _("Alerts")),
+      ] if endpoint != "tickets.queue" or current_user.role in ("agent", "admin") %}
+      <a href="{{ url_for(endpoint) }}" {% if ep == endpoint %}aria-current="page"{% endif %}>
+        <span class="tab-icon">
+          <i class="ph ph-{{ icon }}" aria-hidden="true"></i>
+          {% if endpoint == "main.notifications" and tab_unread %}<span class="tab-badge">{{ tab_unread }}</span>{% endif %}
+        </span>
+        {{ label }}
+      </a>
+      {% endfor %}
+    </nav>
+    {% endif %}
 
     <script
       src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"

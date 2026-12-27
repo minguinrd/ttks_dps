@@ -23,10 +23,13 @@
     color-scheme: light;
   }
 
-  /* Ticket detail: one column, facts after the thread; nothing sticky. */
-  .col-lg-8,
-  .col-lg-4 {
-    width: 100%;
+  /* Ticket detail: one column, facts before the thread; nothing sticky. */
+  .ticket-layout {
+    display: block;
+  }
+
+  .ticket-layout > * + * {
+    margin-top: 1rem;
   }
 
   .detail-aside {
@@ -42,6 +45,8 @@
   /* Screen chrome and controls never print; flash messages (.toast-container
      in base.html) are transient feedback, not report content. */
   .navbar,
+  .tabbar,
+  .sm-toggle,
   .skip-link,
   .no-print,
   .toast-container {

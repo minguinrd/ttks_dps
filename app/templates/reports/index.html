@@ -1,5 +1,5 @@
 {% extends "base.html" %} {% from "macros/badges.html" import status_badge, category_badge,
-priority_badge, priority_label, status_label %} {% from "macros/forms.html" import field_label %} {% block title %}{{ _("Reports") }}{% endblock %} {% block page_css %}
+priority_badge, priority_label, status_label %} {% from "macros/forms.html" import field_label, fold_button %} {% block title %}{{ _("Reports") }}{% endblock %} {% block page_css %}
 <style>
   /* Scoped to this document: print.css keeps portrait A4 for the
      ticket-detail printout; this later @page wins the cascade. */
@@ -52,7 +52,7 @@ priority_badge, priority_label, status_label %} {% from "macros/forms.html" impo
 </div>
 
 {# Filters narrow the report via query params; an empty value means "no filter". #}
-<form method="get" action="{{ url_for('reports.index') }}" class="card shadow-sm mb-3 no-print">
+<form method="get" action="{{ url_for('reports.index') }}" class="card shadow-sm mb-3 no-print sm-fold" id="report-filters">
   <div class="card-body">
     <nav class="report-presets mb-3" aria-label="{{ _("Date range") }}">
       {% for preset in presets %}
@@ -60,7 +60,8 @@ priority_badge, priority_label, status_label %} {% from "macros/forms.html" impo
         href="{{ preset.url }}"{% if preset.active %} aria-current="true"{% endif %}>{{ preset.label }}</a>
       {% endfor %}
     </nav>
-    <div class="row g-2 align-items-end">
+    {{ fold_button("report-filters", _("Filters"), "funnel", filters | length) }}
+    <div class="row g-2 align-items-end sm-extra">
       <div class="col-6 col-md-4 col-xl-3">
         {{ field_label(form.date_from) }} {{ form.date_from(class_="form-control") }}
       </div>
@@ -271,8 +272,11 @@ priority_badge, priority_label, status_label %} {% from "macros/forms.html" impo
   </div>
 
   {% if tickets %}
+  {# Phones fold the list (it repeats the figures ticket by ticket); it always prints. #}
+  <div class="sm-fold" id="report-tickets">
   <h2 class="report-section-title">{{ _("Tickets") }} <span class="text-muted fw-normal">({{ tickets | length }})</span></h2>
-  <div class="card shadow-sm">
+  {{ fold_button("report-tickets", _("Show tickets"), "list-bullets") }}
+  <div class="card shadow-sm sm-extra">
     <table class="table table-hover align-middle mb-0 table-stack">
       <thead>
         <tr>
@@ -319,6 +323,7 @@ priority_badge, priority_label, status_label %} {% from "macros/forms.html" impo
         {% endfor %}
       </tbody>
     </table>
+  </div>
   </div>
   {% else %}
   <div class="card card-body shadow-sm text-muted empty-state">

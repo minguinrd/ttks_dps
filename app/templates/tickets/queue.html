@@ -1,7 +1,7 @@
-{% extends "base.html" %} {% from "macros/badges.html" import priority_label %} {% from "macros/tickets.html" import ticket_list, pager %} {% block title %}{{ _("Queue") }}{% endblock %} {% block content %}
+{% extends "base.html" %} {% from "macros/badges.html" import priority_label %} {% from "macros/tickets.html" import ticket_list, pager %} {% from "macros/forms.html" import fold_button %} {% block title %}{{ _("Queue") }}{% endblock %} {% block content %}
 <div class="page-head">
   <h1>{{ _("Ticket Queue") }}</h1>
-  <a class="btn btn-primary" href="{{ url_for('tickets.new') }}"
+  <a class="btn btn-primary d-none d-lg-inline-flex" href="{{ url_for('tickets.new') }}"
     ><i class="ph ph-plus" aria-hidden="true"></i>{{ _("New ticket") }}</a
   >
 </div>
@@ -33,8 +33,9 @@
 
 {# Filters narrow the queue via query params; an empty value means "no filter".
    With JS the selects apply on change (data-autosubmit), so Apply hides;
-   the search box applies on Enter. #}
-<form method="get" action="{{ url_for('tickets.queue') }}" class="filter-bar queue-filters" data-autosubmit role="search">
+   the search box applies on Enter. Phones fold the selects behind a button
+   and apply them together. #}
+<form method="get" action="{{ url_for('tickets.queue') }}" class="filter-bar queue-filters sm-fold" id="queue-filters" data-autosubmit role="search">
   {% if status != "active" %}<input type="hidden" name="status" value="{{ status }}" />{% endif %}
   <div class="filter filter-grow">
     <label class="form-label" for="filter-q">{{ _("Search") }}</label>
@@ -48,7 +49,9 @@
       placeholder="{{ _("Text or #number") }}"
     />
   </div>
-  <div class="filter">
+  {% set hidden_filters = other_args.keys() | select("in", ["assignee", "priority", "category_id", "department_id", "requester_id"]) | list %}
+  {{ fold_button("queue-filters", _("Filters"), "funnel", hidden_filters | length) }}
+  <div class="filter sm-extra">
     <label class="form-label" for="filter-assignee">{{ _("Assignee") }}</label>
     <select class="form-select" id="filter-assignee" name="assignee">
       {% set chosen = request.args.get("assignee", "") %}
@@ -62,7 +65,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="filter">
+  <div class="filter sm-extra">
     <label class="form-label" for="filter-priority">{{ _("Priority") }}</label>
     <select class="form-select" id="filter-priority" name="priority">
       <option value="">{{ _("Any") }}</option>
@@ -73,7 +76,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="filter">
+  <div class="filter sm-extra">
     <label class="form-label" for="filter-category">{{ _("Category") }}</label>
     <select class="form-select" id="filter-category" name="category_id">
       <option value="">{{ _("Any") }}</option>
@@ -87,7 +90,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="filter">
+  <div class="filter sm-extra">
     <label class="form-label" for="filter-department">{{ _("Department") }}</label>
     <select class="form-select" id="filter-department" name="department_id">
       <option value="">{{ _("Any") }}</option>
@@ -101,7 +104,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="filter">
+  <div class="filter sm-extra">
     <label class="form-label" for="filter-requester">{{ _("Requester") }}</label>
     <select class="form-select" id="filter-requester" name="requester_id">
       <option value="">{{ _("Any") }}</option>
@@ -115,7 +118,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="filter filter-sort">
+  <div class="filter filter-sort sm-extra">
     <label class="form-label" for="filter-sort">{{ _("Sort by") }}</label>
     <select class="form-select" id="filter-sort" name="sort" data-default="priority">
       {% for value, label in [("priority", _("Priority, then oldest")), ("oldest", _("Oldest first")),
@@ -124,7 +127,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="filter-actions">
+  <div class="filter-actions sm-extra">
     <button type="submit" class="btn btn-primary" data-autosubmit-hide>
       <i class="ph ph-funnel" aria-hidden="true"></i>{{ _("Apply") }}
     </button>
