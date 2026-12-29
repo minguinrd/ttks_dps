@@ -32,6 +32,18 @@ class RegisterForm(FlaskForm):
             raise ValidationError(_("Username already taken."))
 
 
+class GoogleDepartmentForm(FlaskForm):
+    department = SelectField(_("Department"), validators=[DataRequired()], coerce=str)
+    submit = SubmitField(_("Create account"))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        departments = db.session.scalars(db.select(Department).order_by(Department.name)).all()
+        self.department.choices = [("", _("Select a department"))] + [
+            (str(department.id), department.name) for department in departments
+        ]
+
+
 class LoginForm(FlaskForm):
     username = StringField(_("Username"), validators=[DataRequired()])
     password = PasswordField(_("Password"), validators=[DataRequired()])

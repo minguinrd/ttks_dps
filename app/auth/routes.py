@@ -5,11 +5,11 @@ from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.auth import auth_bp
-from app.auth.forms import LoginForm, RegisterForm
-from app.auth.google_login import find_or_create_google_user, link_google_account
+from app.auth.forms import GoogleDepartmentForm, LoginForm, RegisterForm
+from app.auth.google_login import create_google_user, find_google_user, link_google_account
 from app.extensions import db, oauth
 from app.i18n import _
-from app.models import Role, User
+from app.models import Department, Role, User
 from app.notifications import notify
 
 # Pinned refusal strings (shared by the password and Google login paths).
@@ -91,6 +91,8 @@ def pending():
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
+    # Back at the sign-in page: a Google sign-up left half-way is over.
+    session.pop("google_signup", None)
     form = LoginForm()
     if form.validate_on_submit():
         user = db.session.scalar(db.select(User).filter_by(username=form.username.data))
@@ -156,14 +158,46 @@ def google_callback():
             link_google_account(current_user, userinfo["sub"])
             flash(_("Google account connected."), "success")
             return redirect(url_for("main.profile"))
-        user, _created = find_or_create_google_user(
-            userinfo["email"], sub=userinfo["sub"], name=userinfo.get("name")
-        )
+        identity = {key: userinfo.get(key) for key in ("email", "sub", "name")}
+        user = find_google_user(identity["email"], sub=identity["sub"])
+        if user is None:
+            if db.session.scalar(db.select(Department.id).limit(1)) is not None:
+                # No account until a department is chosen. The session cookie is
+                # signed, so the verified identity cannot be altered meanwhile.
+                session["google_signup"] = identity
+                return redirect(url_for("auth.google_department"))
+            user = create_google_user(**identity, department_id=None)
     except Exception:
         current_app.logger.exception("Google sign-in callback failed")
         return _google_failure(linking)
-    # The status gate sits outside the try: refusals show their specific
-    # pinned message, and only active accounts get a session.
+    return _finish_google_sign_in(user)
+
+
+@auth_bp.route("/google/department", methods=["GET", "POST"])
+def google_department():
+    """Last step of a Google sign-up: choose a department, then create the user."""
+    if current_user.is_authenticated:
+        return redirect(url_for("main.index"))
+    identity = session.get("google_signup")
+    if identity is None:
+        return _google_failure()
+    form = GoogleDepartmentForm()
+    if not form.validate_on_submit():
+        return render_template("auth/google_department.html", form=form, email=identity["email"])
+    session.pop("google_signup")
+    try:
+        # Matched again: an account may have appeared since the callback.
+        user = find_google_user(identity["email"], sub=identity["sub"]) or create_google_user(
+            **identity, department_id=int(form.department.data)
+        )
+    except Exception:
+        current_app.logger.exception("Google sign-up failed")
+        return _google_failure()
+    return _finish_google_sign_in(user)
+
+
+def _finish_google_sign_in(user: User):
+    """Status gate: refusals show their pinned message, only active users get a session."""
     if user.status == "pending":
         flash(_(PENDING_MESSAGE), "warning")
         return redirect(url_for("auth.pending"))

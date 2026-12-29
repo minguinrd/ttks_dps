@@ -1,0 +1,19 @@
+{% extends "base.html" %} {% from "macros/forms.html" import field %} {% from "macros/auth.html" import auth_brand with context %} {% block title %}{{ _("Choose your department") }}{% endblock %} {% block content %}
+<div class="auth-shell">
+  {{ auth_brand() }}
+  <div class="panel p-4">
+    <h1 class="h4 mb-1">{{ _("Choose your department") }}</h1>
+    <p class="text-muted mb-4">{{ _("Last step to create your account with {email}.", email=email) }}</p>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.department, class="form-select", autofocus=True, hint=_("Your tickets are filed under it. An administrator can change it later.")) }}
+      <button type="submit" class="btn btn-primary w-100">
+        <i class="ph ph-user-plus" aria-hidden="true"></i>{{ _(form.submit.label.text) }}
+      </button>
+    </form>
+  </div>
+  <p class="text-center mt-3">
+    <a href="{{ url_for('auth.login') }}">{{ _("Back to sign in") }}</a>
+  </p>
+</div>
+{% endblock %}

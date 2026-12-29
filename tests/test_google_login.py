@@ -6,7 +6,7 @@ import pytest
 
 from app import create_app
 from app.extensions import db
-from app.models import Notification, User
+from app.models import Department, Notification, User
 
 PENDING_MESSAGE = "Tu cuenta está pendiente de aprobación del administrador."
 SUSPENDED_MESSAGE = "Esta cuenta ha sido suspendida. Contacta con el administrador."
@@ -399,3 +399,85 @@ def test_google_sub_conflict_refused(app, google_app, user_factory, monkeypatch)
         assert db.session.scalar(db.select(db.func.count(User.id))) == 1
         stored = db.session.get(User, user.id)
         assert stored.google_sub == "sub-1"
+
+
+@pytest.fixture()
+def sales_id(app, db_schema):
+    with app.app_context():
+        department = Department(name="Ventas")
+        db.session.add(department)
+        db.session.commit()
+        return department.id
+
+
+def _user_count(app):
+    with app.app_context():
+        return db.session.scalar(db.select(db.func.count(User.id)))
+
+
+def test_new_google_user_must_choose_department(app, google_app, sales_id, monkeypatch):
+    stub_google(monkeypatch, email="dep@example.com", sub="g-20", name="Dep")
+    client = google_app.test_client()
+
+    resp = client.get("/auth/google/callback")
+
+    assert resp.headers["Location"] == "/auth/google/department"
+    page = client.get("/auth/google/department").get_data(as_text=True)
+    assert "Ventas" in page
+    assert "dep@example.com" in page
+
+    # Empty or unknown choices are refused; no account and no session yet.
+    for choice in ("", "999"):
+        assert (
+            client.post("/auth/google/department", data={"department": choice}).status_code == 200
+        )
+    assert client.get("/tickets/mine").headers["Location"].startswith("/auth/login")
+    assert _user_count(app) == 0
+
+    resp = client.post("/auth/google/department", data={"department": str(sales_id)})
+
+    assert resp.headers["Location"] == "/"
+    with app.app_context():
+        user = db.session.scalar(db.select(User).filter_by(google_sub="g-20"))
+        assert (user.department_id, user.status, user.full_name) == (sales_id, "active", "Dep")
+    with client.session_transaction() as sess:
+        assert sess.get("_user_id") == str(user.id)
+        assert "google_signup" not in sess
+
+
+def test_returning_google_user_skips_department_step(
+    app, google_app, sales_id, user_factory, monkeypatch
+):
+    user_factory(username="back", google_sub="g-21")
+    stub_google(monkeypatch, email="back@example.com", sub="g-21")
+
+    resp = google_app.test_client().get("/auth/google/callback")
+
+    assert resp.headers["Location"] == "/"
+
+
+def test_department_step_needs_a_google_sign_up(app, google_app, sales_id, monkeypatch):
+    client = google_app.test_client()
+    data = {"department": str(sales_id)}
+
+    assert client.post("/auth/google/department", data=data).headers["Location"] == "/auth/login"
+
+    # Going back to the sign-in page abandons the sign-up.
+    stub_google(monkeypatch, email="gone@example.com", sub="g-22")
+    client.get("/auth/google/callback")
+    client.get("/auth/login")
+    assert client.post("/auth/google/department", data=data).headers["Location"] == "/auth/login"
+    assert _user_count(app) == 0
+
+
+def test_department_step_rechecks_the_email(app, google_app, sales_id, user_factory, monkeypatch):
+    # Someone registers the same address while the department page is open.
+    stub_google(monkeypatch, email="race@example.com", sub="g-23")
+    client = google_app.test_client()
+    client.get("/auth/google/callback")
+    user_factory(username="race", email="race@example.com")
+
+    resp = client.post("/auth/google/department", data={"department": str(sales_id)})
+
+    assert resp.headers["Location"] == "/auth/login"
+    assert _user_count(app) == 1
