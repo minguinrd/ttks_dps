@@ -175,7 +175,7 @@ priority_badge, priority_label, status_label %} {% from "macros/forms.html" impo
           <li>
             <span>{{ label }}</span><span class="num">{{ count }}</span>
             <span class="bar" aria-hidden="true"
-              ><span style="--w: {{ (count / age_max * 100) | round(1) }}%; --bar: {{ 'var(--st-open)' if loop.index > 3 else 'var(--accent)' }}"></span
+              ><span style="--w: {{ (count / age_max * 100) | round(1) }}%{{ '; --bar: var(--st-open)' if loop.index > 3 }}"></span
             ></span>
           </li>
           {% endfor %}
@@ -327,7 +327,7 @@ priority_badge, priority_label, status_label %} {% from "macros/forms.html" impo
   </div>
   {% else %}
   <div class="card card-body shadow-sm text-muted empty-state">
-    {{ _("No tickets match the current filters.") }}
+    {{ _("No tickets match the current filters") }}
   </div>
   {% endif %}
 </div>

@@ -150,11 +150,11 @@
 <div class="panel empty-state">
   {% if status == "active" and not other_args %}
   <i class="ph ph-check-circle" aria-hidden="true"></i>
-  <span class="empty-title">{{ _("The queue is empty.") }}</span>
+  <span class="empty-title">{{ _("The queue is empty") }}</span>
   {{ _("Every ticket has been resolved or closed.") }}
   {% else %}
   <i class="ph ph-funnel-simple-x" aria-hidden="true"></i>
-  <span class="empty-title">{{ _("No tickets match the current filters.") }}</span>
+  <span class="empty-title">{{ _("No tickets match the current filters") }}</span>
   {% if other_args %}
   <a href="{{ url_for('tickets.queue', **({'status': status} if status != 'active' else {})) }}">{{ _("Reset") }}</a>
   {% endif %}

@@ -54,11 +54,11 @@ def test_dashboard_flags_what_needs_action(client, user_factory, login, ticket_f
     html = client.get("/admin/").get_data(as_text=True)
     text = _text(html)
 
-    assert "1 registrations awaiting approval" in text
+    assert "1 registration awaiting approval" in text
     assert "Pat Pending" in text
     assert "Oldest unassigned ticket: 3 d 0 h" in text
     assert "WAITING-LONG" in text
-    assert "1 urgent tickets still pending" in text
+    assert "1 urgent ticket still pending" in text
     assert "Tickets with a stale assignee: 1" in text
     assert "HELD-BY-GONE" in text
     assert "CLOSED-BY-GONE" not in text.split("Team workload")[0]
@@ -142,4 +142,4 @@ def test_users_search_treats_wildcards_literally(client, user_factory, login):
     html = client.get("/admin/users?q=%25").get_data(as_text=True)
 
     assert "plain-user" not in html
-    assert "No users match this filter." in html
+    assert "No users match this filter" in html

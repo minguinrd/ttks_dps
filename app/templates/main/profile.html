@@ -11,7 +11,7 @@
             {{ language_form.language(class_="form-select") }}
             {{ field_errors(language_form.language) }}
           </div>
-          <button type="submit" class="btn btn-primary">
+          <button type="submit" class="btn btn-outline-secondary">
             <i class="ph ph-globe" aria-hidden="true"></i>{{ _("Save") }}
           </button>
         </form>
@@ -51,7 +51,7 @@
             {{ avatar_form.avatar(class_="form-control" + (" is-invalid" if avatar_form.avatar.errors else "")) }}
             {{ field_errors(avatar_form.avatar) }}
           </div>
-          <button type="submit" class="btn btn-primary">
+          <button type="submit" class="btn btn-outline-secondary">
             <i class="ph ph-camera" aria-hidden="true"></i>{{ _("Upload") }}
           </button>
         </form>

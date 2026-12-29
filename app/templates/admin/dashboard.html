@@ -48,7 +48,7 @@
         <li class="is-warn">
           <i class="ph ph-user-circle-plus" aria-hidden="true"></i>
           <div>
-            <p class="attention-title">{{ _("{n} registrations awaiting approval", n=stats.pending_users) }}</p>
+            <p class="attention-title">{% if stats.pending_users == 1 %}{{ _("1 registration awaiting approval") }}{% else %}{{ _("{n} registrations awaiting approval", n=stats.pending_users) }}{% endif %}</p>
             <ul class="attention-list">
               {% for user in details.pending_user_list %}
               <li>
@@ -79,7 +79,7 @@
         <li class="is-danger">
           <i class="ph ph-warning" aria-hidden="true"></i>
           <div>
-            <p class="attention-title">{{ _("{n} urgent tickets still pending", n=details.urgent_pending) }}</p>
+            <p class="attention-title">{% if details.urgent_pending == 1 %}{{ _("1 urgent ticket still pending") }}{% else %}{{ _("{n} urgent tickets still pending", n=details.urgent_pending) }}{% endif %}</p>
           </div>
           <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('tickets.queue', priority='urgent') }}">{{ _("View") }}</a>
         </li>
@@ -166,7 +166,7 @@
         {% for name, count in stats.by_category.items() %}
         <li>
           <span>{{ name }}</span><span class="num">{{ count }}</span>
-          <span class="bar" aria-hidden="true"><span style="--w: {{ (count / cat_max * 100) | round(1) }}%"></span></span>
+          <span class="bar" aria-hidden="true"><span style="--w: {{ (count / cat_max * 100) | round(1) }}%{{ "; --bar: var(--accent)" if count == cat_max }}"></span></span>
         </li>
         {% endfor %}
       </ul>
